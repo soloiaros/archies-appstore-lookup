@@ -167,6 +167,14 @@ A Cloudflare Worker build exists (`npm run cf:build` + Wrangler). That path uses
 
 Catalog exports from `scripts/export-catalog-d1.mjs` and the weekly D1 sync update `catalog_meta.rank_revision` after each import. The ranking Durable Object checks this one row before reusing its stored vectors and refreshes a warm index in the background when it changes. If catalog data is changed by another import path, update `rank_revision` as part of that import so the ranker reloads its vectors.
 
+### Self-hosted Node server
+
+Production now runs as a plain Node server on a Zima Board, deployed from `main` by the board's container panel. The panel builds from a fresh clone, so `data/catalog.sqlite` (gitignored) is not there. `npm start` therefore runs `scripts/pull-catalog-d1.mjs` first: when `CLOUDFLARE_API_TOKEN` (D1 Read) is set, it copies the US market's apps, text and icon vectors, icon signals, tags, ratings, US charts, and revenue estimates from production D1 into `data/catalog.sqlite`, then starts Next. D1 stays the source of truth; the weekly workflow updates it, and the server picks up the new data on its next start or restart. The pull takes about a minute, holds under 200 MB of memory, and writes a ~175 MB file. If it fails, the existing catalog is kept and the server starts anyway. Run it by hand with `npm run pull:catalog`.
+
+The server also needs `OPENROUTER_API_KEY` (or `TYPE_SAFE_KEY`), `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` in its environment; `.env.local` is not part of a deploy. The local catalog serves the US market only, so other markets return an error until local market support exists. `data/site.sqlite` (accounts, quotas) lives inside the container; if the panel recreates the container on redeploy, it starts empty.
+
+When running the standalone output (`node .next/standalone/server.js`) instead of `next start`, `next.config.ts` ships `onnxruntime-node` for linux/x64 explicitly, because file tracing cannot follow how `@huggingface/transformers` loads it.
+
 ## License
 
 Source code is [MIT](LICENSE). Copyright (c) 2026 soloiaros.

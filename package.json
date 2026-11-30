@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/pull-catalog-d1.mjs; next start",
+    "pull:catalog": "node scripts/pull-catalog-d1.mjs",
     "typecheck": "tsc --noEmit",
     "scrape:seed": "tsx scripts/scrape-seed.ts",
     "poll:momentum": "tsx scripts/poll-momentum.ts",
